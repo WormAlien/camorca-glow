@@ -11,6 +11,7 @@
   <script defer src="folds.js"></script>
   <script defer src="optics.js"></script>
   <script defer src="water.js"></script>
+  <script defer src="collection.js"></script>
   <script defer src="tuning.js"></script>
   <script defer src="glow.js"></script>
 </head>
@@ -57,6 +58,10 @@
   </main>
   <footer>
     <div class="controls">
+      <div class="groups" role="group" aria-label="Подборка">
+        <button data-group="mine">Мои <span>5</span></button>
+        <button data-group="base">Базовые</button>
+      </div>
       <div class="modes" role="group" aria-label="Свечение">
         <button id="prev" aria-label="Предыдущий эффект" aria-keyshortcuts="ArrowLeft" title="Предыдущий эффект (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div class="options">

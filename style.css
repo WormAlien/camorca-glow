@@ -76,7 +76,13 @@ h1 span { background:linear-gradient(95deg,oklch(82% .16 252),var(--accent) 55%,
   background:radial-gradient(ellipse 50% 50%,var(--color),color-mix(in srgb,var(--color) 65%,transparent) 30%,color-mix(in srgb,var(--color) 17%,transparent) 65%,transparent 100%); }
 
 footer { flex:none; border-top:1px solid var(--line); padding-block:16px max(16px,env(safe-area-inset-bottom)) }
-.controls { gap:16px }
+.controls { gap:16px; max-width:1480px; margin:auto; justify-content:space-between }
+.groups { display:flex; flex:none; border:1px solid var(--line); background:#ffffff04; padding:3px; border-radius:24px }
+.groups button { font-size:13px; padding-inline:12px; height:36px; gap:5px }
+.groups button[aria-pressed=true] { color:#fff; background:#253249; box-shadow:0 1px 4px #0005 }
+.groups span { font-size:11px; color:#8dccff; font-variant-numeric:tabular-nums }
+.options button { position:relative }
+.options button.edited::after { content:''; position:absolute; bottom:3px; width:4px; height:4px; border-radius:50%; background:#93d7ff }
 .modes { gap:6px; min-width:0 }
 .options { display:flex; overflow-x:auto; scrollbar-width:none; gap:2px; padding:4px; position:relative }
 .options button { padding:0 11px; font-size:13px; height:38px }
@@ -117,17 +123,24 @@ button:active { opacity:.78 }
   #sliders { grid-template-columns:repeat(4,minmax(0,1fr)) }
 }
 @media(max-width:829px) {
+  #tune { width:44px; height:44px; padding:0 }
+  #tune span { display:none }
+  .groups button { padding-inline:9px }
   .caption { display:none } header { display:flex; justify-content:space-between; min-height:56px }
   #sliders { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
 @media(max-width:680px) {
   footer { padding-block:8px max(8px,env(safe-area-inset-bottom)); padding-inline:8px }
-  .controls,.modes,.playback { gap:4px }
+  .controls { flex-wrap:wrap; justify-content:center; gap:6px 8px }
+  .groups { flex:0 0 100%; max-width:360px; padding:0; border:none; background:none }
+  .groups button { flex:1; height:40px }
+  .modes,.playback { gap:4px }
   .playback { padding-left:4px }
-  .options { width:132px; padding:4px 0; overflow:hidden }
+  .options { width:clamp(98px,36vw,160px); padding:0; overflow:hidden }
   .options button { flex:0 0 100%; padding:0; font-size:clamp(11px,3.2vw,14px); outline-offset:-2px }
   .options button[aria-pressed=false] { display:none }
-  .modes > button { width:34px; height:36px }
+  .modes > button { width:44px; height:44px }
+  .options button { height:44px }
   .wordmark { font-size:16px } .scenes button { padding-inline:10px }
   #toggle,#tune { width:44px; height:44px; padding:0 }
   #tune span { display:none }

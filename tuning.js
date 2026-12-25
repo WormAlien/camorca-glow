@@ -39,6 +39,7 @@ for (const [key, title, min, max, initial, unit, step = 1] of [
     if (key === 'speed') playback();
     else if (key === 'motion') updateMotion();
     else applyLight();
+    markChanges();
     clearCopy();
   };
   input.onchange = savePreset;
@@ -51,6 +52,12 @@ function showPanel() {
 }
 tune.onclick = () => { expanded = !expanded; showPanel(); };
 
+function markChanges() {
+  const edited = Object.entries(controls).some(([key, c]) => settings[key] !== (defaults[mode]?.[key] ?? c.initial));
+  document.querySelector('#reset').disabled = !edited;
+  document.querySelector('.options [aria-pressed=true]').classList.toggle('edited', edited);
+}
+
 function loadPreset(params) {
   showPanel();
   clearCopy();
@@ -62,11 +69,12 @@ function loadPreset(params) {
   settings = {};
   for (const [key, {input, initial, show}] of Object.entries(controls)) {
     const raw = params ? params.get(key) : saved?.[key];
-    input.value = raw != null && raw !== '' && Number.isFinite(+raw) ? +raw : initial;
+    input.value = raw != null && raw !== '' && Number.isFinite(+raw) ? +raw : defaults[mode]?.[key] ?? initial;
     settings[key] = input.valueAsNumber;
     show();
   }
   presets.set(mode, settings);
+  markChanges();
 }
 
 function savePreset() {
@@ -106,8 +114,9 @@ function clearCopy() {
 }
 copyButton.onclick = async () => {
   const params = new URLSearchParams(settings);
-  if (paused) params.set('still', Math.round(animations[0].currentTime % (durations[mode] * 1000)));
-  const text = `#${scene}/${mode}?${params}`;
+  if (paused) params.set('still', Math.round(animations[0].currentTime % (durations[effect] * 1000)));
+  const id = activeGroup === 'mine' && document.querySelector('#reset').disabled ? effect : mode;
+  const text = `#${scene}/${id}?${params}`;
   try {
     await navigator.clipboard.writeText(text);
     copyButton.textContent = 'Скопировано';

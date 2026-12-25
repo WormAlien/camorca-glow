@@ -1,5 +1,7 @@
 const scenes = document.querySelectorAll('[data-scene]');
-const modes = [...document.querySelectorAll('[data-mode]')];
+const allModes = [...document.querySelectorAll('[data-mode]')];
+const lastMode = new Map();
+let modes, activeGroup, effect;
 const options = document.querySelector('.options');
 const toggle = document.querySelector('#toggle');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -111,25 +113,32 @@ function centerMode() {
 }
 
 function draw(nextScene, nextMode, params) {
-  let time = mode === nextMode ? animations[0]?.currentTime ?? 0 : 0;
+  const selected = allModes.find(b => b.dataset.mode === nextMode);
+  const nextEffect = selected.dataset.effect ?? nextMode;
+  let time = effect === nextEffect ? animations[0]?.currentTime ?? 0 : 0;
   scene = nextScene;
   mode = nextMode;
+  effect = nextEffect;
+  activeGroup = selected.dataset.groupId;
+  lastMode.set(activeGroup, mode);
+  for (const button of groups) button.setAttribute('aria-pressed', button.dataset.group === activeGroup);
+  modes = allModes.filter(b => b.dataset.groupId === activeGroup);
+  for (const button of allModes) {
+    button.hidden = button.dataset.groupId !== activeGroup;
+    button.setAttribute('aria-pressed', button === selected);
+    button.tabIndex = button === selected ? 0 : -1;
+  }
+  document.querySelector('output').textContent = selected.textContent;
   if (params) {
     const still = Number(params.get('still'));
     paused = params.has('still') || reduced.matches;
-    time = Number.isFinite(still) && still >= 0 && still <= durations[mode] * 1000 ? still : 0;
+    time = Number.isFinite(still) && still >= 0 && still <= durations[effect] * 1000 ? still : 0;
   }
   loadPreset(params);
   for (const button of scenes) {
     const active = button.dataset.scene === scene;
     button.setAttribute('aria-pressed', active);
     document.getElementById(button.dataset.scene).hidden = !active;
-  }
-  for (const button of modes) {
-    const active = button.dataset.mode === mode;
-    button.setAttribute('aria-pressed', active);
-    button.tabIndex = active ? 0 : -1;
-    if (active) document.querySelector('output').textContent = button.textContent;
   }
   centerMode();
   for (const a of animations) a.cancel();
@@ -138,18 +147,18 @@ function draw(nextScene, nextMode, params) {
   document.querySelectorAll('.field i').forEach(node => node.remove());
   document.querySelector('.source').hidden = mode !== 'original';
   document.querySelectorAll(`#${scene} .field`).forEach((field, index) => {
-    field.classList.toggle('textured', !!textures[mode]);
-    field.classList.toggle('fan', mode === 'rays');
-    layers(mode, (color, sample) => {
+    field.classList.toggle('textured', !!textures[effect]);
+    field.classList.toggle('fan', effect === 'rays');
+    layers(effect, (color, sample) => {
       const node = document.createElement('i');
-      if (textures[mode]) node.style.background = color;
+      if (textures[effect]) node.style.background = color;
       else node.style.setProperty('--color', color);
       field.append(node);
       const samples = Array.from({length: 96}, (_, k) => sample(2 * PI * k / 96 + index * 1.7));
       const center = samples[0].map((_, i) => samples.reduce((sum, s) => sum + s[i], 0) / samples.length);
       samples.push(samples[0]);
       const path = {samples, center};
-      const animation = node.animate(keyframes(path), {duration: durations[mode] * 1000, iterations: Infinity});
+      const animation = node.animate(keyframes(path), {duration: durations[effect] * 1000, iterations: Infinity});
       paths.set(animation, path);
       animation.currentTime = time;
       animations.push(animation);
@@ -167,8 +176,11 @@ function choose(nextScene, nextMode) {
 function fromLink() {
   const [route, query] = location.hash.slice(1).split('?');
   const [s, m] = route.split('/');
-  draw(s === 'studio' ? s : 'home', modes.some(b => b.dataset.mode === m) ? m : 'flow',
-    query ? new URLSearchParams(query) : null);
+  const params = query ? new URLSearchParams(query) : null;
+  const favorite = params && Object.hasOwn(favorites, m) && Object.entries(controls).every(([key, c]) =>
+    params.has(key) && Number(params.get(key)) === (favorites[m][key] ?? c.initial));
+  const id = allModes.some(b => b.dataset.mode === m) ? m : 'flow';
+  draw(s === 'studio' ? s : 'home', favorite ? 'my-' + id : id, params);
 }
 function step(delta) {
   const index = modes.findIndex(b => b.dataset.mode === mode);
@@ -188,7 +200,11 @@ window.addEventListener('keydown', event => {
 options.addEventListener('scroll', showWholeModes);
 window.addEventListener('resize', centerMode);
 for (const b of scenes) b.onclick = () => choose(b.dataset.scene, mode);
-for (const b of modes) b.onclick = () => choose(scene, b.dataset.mode);
+for (const b of allModes) b.onclick = () => choose(scene, b.dataset.mode);
+for (const b of groups) b.onclick = () => {
+  const group = b.dataset.group;
+  choose(scene, lastMode.get(group) ?? allModes.find(m => m.dataset.groupId === group).dataset.mode);
+};
 toggle.onclick = () => { paused = !paused; clearCopy(); playback(); };
 reduced.onchange = () => { paused = reduced.matches; playback(); };
 window.onhashchange = fromLink;
