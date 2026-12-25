@@ -5,8 +5,7 @@ const copyButton = document.querySelector('#copy');
 const manual = document.querySelector('#manual');
 const controls = {};
 const presets = new Map();
-let settings;
-let expanded = false;
+let expanded = true;
 
 // The same bounds apply to the UI, saved presets and pasted links.
 for (const [key, title, min, max, initial, unit, step = 1] of [
@@ -34,7 +33,7 @@ for (const [key, title, min, max, initial, unit, step = 1] of [
   }
   controls[key] = {input, initial, show};
   input.oninput = () => {
-    settings[key] = input.valueAsNumber;
+    active.settings[key] = input.valueAsNumber;
     show();
     if (key === 'speed') playback();
     else if (key === 'motion') updateMotion();
@@ -46,46 +45,55 @@ for (const [key, title, min, max, initial, unit, step = 1] of [
 }
 
 function showPanel() {
-  tune.disabled = mode === 'original';
-  panel.hidden = tune.disabled || !expanded;
+  panel.hidden = !expanded;
   tune.setAttribute('aria-expanded', !panel.hidden);
 }
 tune.onclick = () => { expanded = !expanded; showPanel(); };
 
 function markChanges() {
+  const {settings, mode} = active;
   const edited = Object.entries(controls).some(([key, c]) => settings[key] !== (defaults[mode]?.[key] ?? c.initial));
   document.querySelector('#reset').disabled = !edited;
-  document.querySelector('.options [aria-pressed=true]').classList.toggle('edited', edited);
+  rail.querySelector('[aria-pressed=true]').classList.toggle('edited', edited);
 }
 
-function loadPreset(params) {
+function showPreset() {
   showPanel();
   clearCopy();
-  if (mode === 'original') return;
-  let saved = presets.get(mode);
-  if (!saved) {
-    try { saved = JSON.parse(localStorage.getItem('glow:' + mode)); } catch {}
-  }
-  settings = {};
-  for (const [key, {input, initial, show}] of Object.entries(controls)) {
-    const raw = params ? params.get(key) : saved?.[key];
-    input.value = raw != null && raw !== '' && Number.isFinite(+raw) ? +raw : defaults[mode]?.[key] ?? initial;
-    settings[key] = input.valueAsNumber;
+  for (const button of rail.children) button.classList.remove('edited');
+  for (const [key, {input, show}] of Object.entries(controls)) {
+    input.value = active.settings[key];
     show();
   }
-  presets.set(mode, settings);
   markChanges();
 }
 
-function savePreset() {
-  try { localStorage.setItem('glow:' + mode, JSON.stringify(settings)); } catch {}
-  history.replaceState(null, '', `#${scene}/${mode}`);
+function storageKey({id, mode}) { return `glow:${id}:${mode}`; }
+
+function loadPreset(scene, params) {
+  const {mode} = scene;
+  const keyName = storageKey(scene);
+  let saved = presets.get(keyName);
+  if (!saved) {
+    try { saved = JSON.parse(localStorage.getItem(keyName) ?? localStorage.getItem('glow:' + mode)); } catch {}
+  }
+  scene.settings = {};
+  for (const [key, {input, initial}] of Object.entries(controls)) {
+    const raw = params ? params.get(key) : saved?.[key];
+    input.value = raw != null && raw !== '' && Number.isFinite(+raw) ? +raw : defaults[mode]?.[key] ?? initial;
+    scene.settings[key] = input.valueAsNumber;
+  }
+  presets.set(keyName, scene.settings);
 }
 
-function applyLight() {
-  for (const field of document.querySelectorAll(`#${scene} .field`)) {
+function savePreset() {
+  try { localStorage.setItem(storageKey(active), JSON.stringify(active.settings)); } catch {}
+  saveRoute();
+}
+
+function applyLight({root, settings} = active) {
+  for (const field of root.querySelectorAll('.field')) {
     field.removeAttribute('style');
-    if (mode === 'original') continue;
     const {power, hue, color, blur, size, angle, x, y} = settings;
     field.style.translate = `${x - 50}% ${y - 50}%`;
     field.style.scale = size / 100;
@@ -101,7 +109,8 @@ function applyLight() {
 }
 
 document.querySelector('#reset').onclick = () => {
-  loadPreset(new URLSearchParams());
+  loadPreset(active, new URLSearchParams());
+  showPreset();
   savePreset();
   applyLight();
   updateMotion();
@@ -113,10 +122,10 @@ function clearCopy() {
   copyButton.textContent = 'Скопировать настройки';
 }
 copyButton.onclick = async () => {
+  const {settings, mode, paused, effect} = active;
   const params = new URLSearchParams(settings);
-  if (paused) params.set('still', Math.round(animations[0].currentTime % (durations[effect] * 1000)));
-  const id = activeGroup === 'mine' && document.querySelector('#reset').disabled ? effect : mode;
-  const text = `#${scene}/${id}?${params}`;
+  if (paused) params.set('still', Math.round(currentTime(active) % (durations[effect] * 1000)));
+  const text = `#${active.id}/${mode}?${params}`;
   try {
     await navigator.clipboard.writeText(text);
     copyButton.textContent = 'Скопировано';

@@ -1,21 +1,16 @@
-const scenes = document.querySelectorAll('[data-scene]');
-const allModes = [...document.querySelectorAll('[data-mode]')];
-const lastMode = new Map();
-let modes, activeGroup, effect;
-const options = document.querySelector('.options');
-const toggle = document.querySelector('#toggle');
+const allModes = [...rail.children];
+const scenes = [...document.querySelectorAll('main section')].map(root => ({
+  root, id:root.id, name:root.getAttribute('aria-label'), paths:new Map(),
+  modes:allModes.filter(b => root.id === 'home' || !homeOnly.has(b.dataset.effect)),
+}));
+let active;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const durations = { flow: 28, breath: 24, liquid: 36, aurora: 32, mesh: 42,
-  curtains: 30, silk: 34, rays: 26, bars: 32, water: 38,
+const durations = { breath: 24, curtains: 30, silk: 34, bars: 32, water: 38,
   clouds: 30, ripple: 26, veil: 32, prism: 30, tide: 28, orbit: 24 };
-const textures = { curtains: foldLayers, silk: foldLayers, rays: opticLayers, bars: opticLayers, water: waterLayers,
+const textures = { curtains: foldLayers, silk: foldLayers, bars: opticLayers, water: waterLayers,
   ripple: movingSilk, veil: movingVeil, prism: movingPrism, tide: movingTide };
 const colors = ['#239eff', '#4937ed'];
 const { sin, cos, PI } = Math;
-let paused = reduced.matches;
-let scene, mode;
-let animations = [];
-const paths = new Map();
 
 // All paths are periodic. Sample once and leave playback to the browser.
 function frame(x, y, width, height, opacity, tilt = 0) {
@@ -23,7 +18,7 @@ function frame(x, y, width, height, opacity, tilt = 0) {
 }
 
 // Scale deviations around each layer's own center, including the color crossfade.
-function keyframes({samples, center}) {
+function keyframes({samples, center}, settings) {
   const gain = settings.motion / 100;
   return samples.map(sample => {
     const [x, y, width, height, opacity, tilt] = gain === 1 ? sample :
@@ -36,124 +31,100 @@ function keyframes({samples, center}) {
 }
 
 function updateMotion() {
-  for (const [animation, path] of paths) animation.effect.setKeyframes(keyframes(path));
+  for (const [animation, path] of active.paths) animation.effect.setKeyframes(keyframes(path, active.settings));
 }
 
 function layers(effect, add) {
   if (textures[effect]) return textures[effect](effect, add);
   if (effect === 'clouds') return cloudLayers(add);
   if (effect === 'orbit') return orbitLayers(add);
-  if (effect === 'mesh') {
-    // Stagger the four soft spots, with a slower drift across the whole field.
-    ['#00cadf', '#3942ed', '#147eff', '#9053ff'].forEach((color, i) => {
-      add(color, t => {
-        const phase = t + i * PI / 2;
-        return frame((i - 1.5) * 14 + 11 * sin(phase) + 4 * cos(t),
-          15 * cos(2 * t + i * 1.8), .7 + .14 * cos(phase), .88 + .13 * sin(phase),
-          .32 + .13 * sin(2 * phase + t), 20 * sin(phase));
-      });
-    });
-    return;
-  }
-  if (effect === 'aurora') {
-    // A wave passes across five overlapping pools of light.
-    ['#149eff', '#248bff', '#396eff', '#4254ff', '#5534ec'].forEach((color, i) => {
-      add(color, t => {
-        const wave = t - i * 1.08;
-        return frame((i - 2) * 13, 14 * sin(wave), .57, .68 + .09 * cos(wave), .23, -9 * cos(wave));
-      });
-    });
-    return;
-  }
-
-  for (const side of [-1, 1]) {
-    const color = colors[side === -1 ? 0 : 1];
-    if (effect === 'flow') {
-      // Exchange the two colors at fixed locations, keeping their total weight steady.
-      for (const [i, tint] of colors.entries()) {
-        add(tint, t => frame(side * 13, 0, .8, .94, .25 + (i ? 1 : -1) * .215 * cos(t + side * 1.12)));
-      }
-    } else if (effect === 'breath') {
-      add(color, t => {
-        const size = 1 + .14 * sin(t);
-        return frame(side * 12 * size, 0, .76 * size, .93 * size, .45 - .09 * sin(t));
-      });
-    } else if (effect === 'liquid') {
-      add(color, t => frame(side * 18 * cos(t), side * 14 * sin(t) + 4 * sin(2 * t),
-        .77 + .13 * sin(2 * t), .91 - .14 * sin(2 * t), .47, side * 16 * sin(t)));
-    }
+  if (effect === 'breath') {
+    colors.forEach((color, i) => add(color, t => {
+      const size = 1 + .14 * sin(t);
+      return frame((i ? 12 : -12) * size, 0, .76 * size, .93 * size, .45 - .09 * sin(t));
+    }));
   }
 }
 
-function playback() {
-  const still = mode === 'original';
-  toggle.disabled = still;
-  const label = paused || still ? 'Продолжить' : 'Пауза';
+function playback(scene = active) {
+  const {root, paused, settings, paths} = scene;
+  const toggle = root.querySelector('.toggle');
+  const label = paused ? 'Продолжить' : 'Пауза';
   toggle.setAttribute('aria-label', label);
   toggle.title = label;
-  document.querySelector('#symbol').setAttribute('d', paused || still ? 'M7 4L20 12L7 20Z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
-  for (const a of animations) {
+  toggle.querySelector('path').setAttribute('d', paused ? 'M7 4L20 12L7 20Z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
+  for (const a of paths.keys()) {
     a.updatePlaybackRate(settings.speed);
     if (paused) a.pause();
     else a.play();
   }
 }
 
-// Keep the scroll width stable while hiding incomplete buttons at either edge.
-function showWholeModes() {
-  const left = options.scrollLeft;
-  const right = left + options.clientWidth;
-  for (const button of modes) {
-    const start = button.offsetLeft;
-    const clipped = start < left - 1 || start + button.offsetWidth > right + 1;
-    button.style.visibility = clipped ? 'hidden' : '';
+// Change the editor's target without rebuilding either animation.
+function select(scene) {
+  active = scene;
+  for (const {root} of scenes) {
+    root.classList.toggle('active', root === scene.root);
+    root.querySelector('.select').setAttribute('aria-pressed', root === scene.root);
   }
-}
-
-function centerMode() {
-  const active = modes.find(b => b.dataset.mode === mode);
-  options.scrollLeft = active.offsetLeft + (active.offsetWidth - options.clientWidth) / 2;
-  showWholeModes();
-}
-
-function draw(nextScene, nextMode, params) {
-  const selected = allModes.find(b => b.dataset.mode === nextMode);
-  const nextEffect = selected.dataset.effect ?? nextMode;
-  let time = effect === nextEffect ? animations[0]?.currentTime ?? 0 : 0;
-  scene = nextScene;
-  mode = nextMode;
-  effect = nextEffect;
-  activeGroup = selected.dataset.groupId;
-  lastMode.set(activeGroup, mode);
-  for (const button of groups) button.setAttribute('aria-pressed', button.dataset.group === activeGroup);
-  modes = allModes.filter(b => b.dataset.groupId === activeGroup);
+  document.querySelector('#target').textContent = `Пресеты: ${scene.name}`;
   for (const button of allModes) {
-    button.hidden = button.dataset.groupId !== activeGroup;
-    button.setAttribute('aria-pressed', button === selected);
-    button.tabIndex = button === selected ? 0 : -1;
+    button.hidden = !scene.modes.includes(button);
+    const selected = button.dataset.mode === scene.mode;
+    button.setAttribute('aria-pressed', selected);
+    button.tabIndex = selected ? 0 : -1;
   }
-  document.querySelector('output').textContent = selected.textContent;
+  showPreset();
+  revealPreset();
+}
+
+function revealPreset() {
+  rail.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest', inline:'center'});
+  showWholePresets();
+}
+
+// Keep the scroll range and keyboard focus stable when a chip crosses an edge.
+function showWholePresets() {
+  const {left, right} = rail.getBoundingClientRect();
+  for (const button of active.modes) {
+    const bounds = button.getBoundingClientRect();
+    button.classList.toggle('clipped', bounds.left < left - 1 || bounds.right > right + 1);
+  }
+}
+rail.addEventListener('scroll', showWholePresets);
+// Tab returns to the selected preset. A pointer must finish its click before the rail moves.
+rail.addEventListener('focusin', event => {
+  if (event.target.dataset.mode === active.mode) revealPreset();
+});
+
+function currentTime(scene) {
+  return scene.paths.keys().next().value?.currentTime ?? 0;
+}
+
+function draw(scene, mode, params) {
+  const {root, modes, paths} = scene;
+  let selected = modes.find(b => b.dataset.mode === mode);
+  if (!selected) {
+    mode = root.dataset.default;
+    selected = modes.find(b => b.dataset.mode === mode);
+    params = null;
+  }
+  const effect = selected.dataset.effect;
+  let time = scene.effect === effect ? currentTime(scene) : 0;
+  Object.assign(scene, {mode, effect});
+  root.querySelector('.select span').textContent = selected.textContent;
   if (params) {
     const still = Number(params.get('still'));
-    paused = params.has('still') || reduced.matches;
+    scene.paused = params.has('still') || reduced.matches;
     time = Number.isFinite(still) && still >= 0 && still <= durations[effect] * 1000 ? still : 0;
   }
-  loadPreset(params);
-  for (const button of scenes) {
-    const active = button.dataset.scene === scene;
-    button.setAttribute('aria-pressed', active);
-    document.getElementById(button.dataset.scene).hidden = !active;
-  }
-  centerMode();
-  for (const a of animations) a.cancel();
-  animations = [];
+  loadPreset(scene, params);
+  for (const a of paths.keys()) a.cancel();
   paths.clear();
-  document.querySelectorAll('.field i').forEach(node => node.remove());
-  document.querySelector('.source').hidden = mode !== 'original';
-  document.querySelectorAll(`#${scene} .field`).forEach((field, index) => {
+  root.querySelectorAll('.field i').forEach(node => node.remove());
+  root.querySelectorAll('.field').forEach((field, index) => {
     field.classList.toggle('drift', effect === 'clouds' || effect === 'orbit');
     field.classList.toggle('textured', !!textures[effect]);
-    field.classList.toggle('fan', effect === 'rays');
     layers(effect, (color, sample) => {
       const node = document.createElement('i');
       if (textures[effect]) node.style.background = color;
@@ -163,55 +134,80 @@ function draw(nextScene, nextMode, params) {
       const center = samples[0].map((_, i) => samples.reduce((sum, s) => sum + s[i], 0) / samples.length);
       samples.push(samples[0]);
       const path = {samples, center};
-      const animation = node.animate(keyframes(path), {duration: durations[effect] * 1000, iterations: Infinity});
+      const animation = node.animate(keyframes(path, scene.settings), {duration: durations[effect] * 1000, iterations: Infinity});
       paths.set(animation, path);
       animation.currentTime = time;
-      animations.push(animation);
     });
   });
-  applyLight();
-  playback();
+  applyLight(scene);
+  playback(scene);
 }
 
-function choose(nextScene, nextMode) {
-  if (scene === nextScene && mode === nextMode) return;
-  draw(nextScene, nextMode);
-  history.replaceState(null, '', `#${scene}/${mode}`);
+function saveRoute() {
+  const other = scenes.find(s => s !== active);
+  history.replaceState(null, '', `#${active.id}/${active.mode}/${other.mode}`);
+}
+function choose(scene, mode) {
+  if (scene.mode !== mode) draw(scene, mode);
+  select(scene);
+  saveRoute();
 }
 function fromLink() {
   const [route, query] = location.hash.slice(1).split('?');
-  const [s, m] = route.split('/');
+  const [s, m, otherMode] = route.split('/');
+  const scene = scenes.find(item => item.id === s) ?? scenes[0];
+  const other = scenes.find(item => item !== scene);
   const params = query ? new URLSearchParams(query) : null;
-  const favorite = params && Object.hasOwn(favorites, m) && Object.entries(controls).every(([key, c]) =>
-    params.has(key) && Number(params.get(key)) === (favorites[m][key] ?? c.initial));
-  const id = allModes.some(b => b.dataset.mode === m) ? m : 'clouds';
-  draw(s === 'studio' ? s : 'home', favorite ? 'my-' + id : id, params);
+  // Older copied favorites used the effect name without the my- prefix.
+  const favorite = params && Object.hasOwn(defaults, 'my-' + m);
+  scene.paused = reduced.matches;
+  if (!other.mode || otherMode || !route) {
+    other.paused = reduced.matches;
+    draw(other, otherMode);
+  }
+  draw(scene, favorite ? 'my-' + m : m, params);
+  select(scene);
 }
-function step(delta) {
+function step(scene, delta) {
+  const {modes, mode} = scene;
   const index = modes.findIndex(b => b.dataset.mode === mode);
   const next = modes[(index + delta + modes.length) % modes.length];
   const moveFocus = modes.includes(document.activeElement);
   choose(scene, next.dataset.mode);
   if (moveFocus) next.focus({preventScroll:true});
 }
-document.querySelector('#prev').onclick = () => step(-1);
-document.querySelector('#next').onclick = () => step(1);
+for (const scene of scenes) {
+  const {root, name} = scene;
+  root.prepend(document.querySelector('#toolbar').content.cloneNode(true));
+  root.querySelector('strong').textContent = name;
+  root.querySelector('.select').title = `Настроить: ${name}`;
+  root.querySelector('.prev').onclick = () => step(scene, -1);
+  root.querySelector('.next').onclick = () => step(scene, 1);
+  root.querySelector('.toggle').onclick = () => {
+    scene.paused = !scene.paused;
+    playback(scene);
+    choose(scene, scene.mode);
+  };
+  for (const node of root.querySelectorAll('.select,.preview')) {
+    node.onclick = () => { if (active !== scene) choose(scene, scene.mode); };
+  }
+}
 window.addEventListener('keydown', event => {
   if (event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
-  step(event.key === 'ArrowLeft' ? -1 : 1);
+  const scene = scenes.find(s => s.root.contains(event.target)) ?? active;
+  step(scene, event.key === 'ArrowLeft' ? -1 : 1);
 });
-options.addEventListener('scroll', showWholeModes);
-window.addEventListener('resize', centerMode);
-for (const b of scenes) b.onclick = () => choose(b.dataset.scene, mode);
-for (const b of allModes) b.onclick = () => choose(scene, b.dataset.mode);
-for (const b of groups) b.onclick = () => {
-  const group = b.dataset.group;
-  choose(scene, lastMode.get(group) ?? allModes.find(m => m.dataset.groupId === group).dataset.mode);
+for (const b of allModes) b.onclick = () => choose(active, b.dataset.mode);
+reduced.onchange = () => {
+  for (const scene of scenes) {
+    scene.paused = reduced.matches;
+    playback(scene);
+  }
+  clearCopy();
 };
-toggle.onclick = () => { paused = !paused; clearCopy(); playback(); };
-reduced.onchange = () => { paused = reduced.matches; playback(); };
 window.onhashchange = fromLink;
 fromLink();
-document.fonts.ready.then(centerMode);
+document.fonts.ready.then(revealPreset);
+new ResizeObserver(revealPreset).observe(rail);

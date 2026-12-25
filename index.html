@@ -17,16 +17,17 @@
   <script defer src="glow.js"></script>
 </head>
 <body>
-  <header>
-    <div class="wordmark" aria-label="CAMORCA">CAM<img src="logo-headphones.svg" alt="O">RCA</div>
-    <div class="scenes" role="group" aria-label="Сцена">
-      <button data-scene="home" aria-pressed="true">Главная</button>
-      <button data-scene="studio" aria-pressed="false">Студия</button>
-    </div>
-    <span class="caption">Фоновый свет</span>
-  </header>
+  <template id="toolbar">
+    <header>
+      <button class="select"><strong></strong><span aria-live="polite"></span></button>
+      <button class="prev" aria-label="Предыдущий эффект" title="Предыдущий эффект (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="next" aria-label="Следующий эффект" title="Следующий эффект (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="toggle"><svg viewBox="0 0 24 24"><path/></svg></button>
+    </header>
+  </template>
   <main>
-    <section id="home" aria-label="Главная">
+    <section id="home" aria-label="Главная" data-default="clouds">
+      <div class="preview">
       <div class="field top" aria-hidden="true"></div>
       <div class="field side" aria-hidden="true"></div>
       <div class="wrap">
@@ -42,55 +43,29 @@
           <div class="sample" aria-hidden="true"><span>Заполнить форму</span><span>Смотреть тарифы</span></div>
         </div>
       </div>
+      </div>
     </section>
-    <section id="studio" aria-label="Студия" hidden>
+    <section id="studio" aria-label="Студия" data-default="ripple">
+      <div class="preview">
       <div class="wrap">
         <h2 class="eyebrow">Лейбл • Студия</h2>
         <p class="copy">Гарантируем высокое качество звука для вашего проекта. Полный цикл - от идеи до выхода на стримингах.</p>
         <div class="art" aria-hidden="true">
-          <div class="field light"><img class="source" src="3d-glow-400.webp" alt=""></div>
+          <div class="field light"></div>
           <img class="monitor" src="3d-monitor-400.webp" alt="">
           <img class="phones" src="3d-headphones-400.webp" alt="">
           <img class="speaker" src="3d-speaker-400.webp" alt="">
           <img class="mic" src="3d-mic-400.webp" alt="">
         </div>
       </div>
+      </div>
     </section>
   </main>
   <footer>
-    <div class="controls">
-      <div class="groups" role="group" aria-label="Подборка">
-        <button data-group="mine">Мои <span>5</span></button>
-        <button data-group="new">Новые <span>6</span></button>
-        <button data-group="base">Базовые</button>
-      </div>
-      <div class="modes" role="group" aria-label="Свечение">
-        <button id="prev" aria-label="Предыдущий эффект" aria-keyshortcuts="ArrowLeft" title="Предыдущий эффект (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <div class="options">
-          <button data-mode="original">Оригинал</button>
-          <button data-mode="flow">Перелив</button>
-          <button data-mode="breath">Дыхание</button>
-          <button data-mode="liquid">Жидкий свет</button>
-          <button data-mode="aurora">Аврора</button>
-          <button data-mode="mesh">Мозаика</button>
-          <button data-mode="curtains">Сияние</button>
-          <button data-mode="silk">Шёлк</button>
-          <button data-mode="rays">Лучи</button>
-          <button data-mode="bars">Полосы</button>
-          <button data-mode="water">Вода</button>
-        </div>
-        <button id="next" aria-label="Следующий эффект" aria-keyshortcuts="ArrowRight" title="Следующий эффект (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-        <output aria-live="polite"></output>
-      </div>
-      <div class="playback">
-        <button id="toggle" aria-label="Пауза"><svg viewBox="0 0 24 24"><path id="symbol"/></svg></button>
-        <button id="tune" aria-expanded="false" aria-controls="panel" aria-label="Настройки" title="Настройки">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
-          <span>Настройки</span>
-        </button>
-      </div>
-    </div>
-    <div id="panel" hidden>
+    <div id="target" aria-live="polite"></div>
+    <div class="options" role="group" aria-labelledby="target"></div>
+    <button id="tune" aria-expanded="true" aria-controls="panel">Настройки<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+    <div id="panel">
       <div id="sliders"></div>
       <div class="actions">
         <button id="reset">Сбросить</button>

@@ -1,28 +1,23 @@
 // Fixed originals live outside browser storage. Each gets a separate editable copy.
-const favorites = {
-  breath:   {speed:2.85, motion:143, hue:11, color:530, blur:20, size:261},
-  curtains: {speed:1.75, motion:500, hue:-8, color:406, blur:100},
-  silk:     {speed:8.4, motion:0, blur:8, size:138},
-  bars:     {speed:4.45, size:104},
-  water:    {},
-};
 const defaults = {};
-const groups = [...document.querySelectorAll('[data-group]')];
 const rail = document.querySelector('.options');
-for (const button of rail.children) button.dataset.groupId = 'base';
+const homeOnly = new Set(['bars', 'prism']);
 
-function register(group, id, name, initial, effect = id) {
+function register(group, effect, name, initial) {
+  const id = group === 'mine' ? 'my-' + effect : effect;
   const button = document.createElement('button');
-  button.dataset.groupId = group;
   button.dataset.mode = id;
   button.dataset.effect = effect;
-  button.textContent = name;
+  button.textContent = group === 'mine' ? `★ ${name}` : name;
+  if (group === 'mine') button.title = `Мои: ${name}`;
   defaults[id] = initial;
   rail.append(button);
 }
-for (const [id, values] of Object.entries(favorites)) {
-  register('mine', 'my-' + id, rail.querySelector(`[data-mode="${id}"]`).textContent, values, id);
-}
+register('mine', 'breath', 'Дыхание', {speed:2.85, motion:143, hue:11, color:530, blur:20, size:261});
+register('mine', 'curtains', 'Сияние', {speed:1.75, motion:500, hue:-8, color:406, blur:100});
+register('mine', 'silk', 'Шёлк', {speed:8.4, motion:0, blur:8, size:138});
+register('mine', 'bars', 'Полосы', {speed:4.45, size:104});
+register('mine', 'water', 'Вода', {});
 register('new', 'clouds', 'Облака', {speed:1.65, hue:8, color:210, blur:18, size:135});
 register('new', 'ripple', 'Живой шёлк', {speed:2, blur:7, size:138});
 register('new', 'veil', 'Вуаль', {speed:1.75, hue:-8, color:165, blur:32, size:128});
