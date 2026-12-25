@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030914">
+  <meta name="robots" content="noindex,nofollow">
+  <title>CAMORCA - Фоновый свет</title>
+  <link rel="icon" href="logo-headphones.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="glow.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wordmark" aria-label="CAMORCA">CAM<img src="logo-headphones.svg" alt="O">RCA</div>
+    <div class="scenes" role="group" aria-label="Сцена">
+      <button data-scene="home" aria-pressed="true">Главная</button>
+      <button data-scene="studio" aria-pressed="false">Студия</button>
+    </div>
+    <span class="caption">Фоновый свет</span>
+  </header>
+  <main>
+    <section id="home" aria-label="Главная">
+      <div class="field top" aria-hidden="true"></div>
+      <div class="field side" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="field base" aria-hidden="true"></div>
+        <div class="card">
+          <div class="lockup">
+            <div class="wordmark" aria-label="CAMORCA">CAM<img src="logo-headphones.svg" alt="O">RCA</div>
+            <div class="partner"><span>Официальный партнёр</span><img src="zvonko-logo-white.svg" alt="Zvonko Digital"></div>
+          </div>
+          <p class="eyebrow">Дистрибуция</p>
+          <h1>Попади на стриминги <span>за одну минуту</span></h1>
+          <p class="copy">Загрузите трек, текст и обложку - мы разместим ваш релиз на всех площадках. Заявка занимает минуту.</p>
+          <div class="sample" aria-hidden="true"><span>Заполнить форму</span><span>Смотреть тарифы</span></div>
+        </div>
+      </div>
+    </section>
+    <section id="studio" aria-label="Студия" hidden>
+      <div class="wrap">
+        <h2 class="eyebrow">Лейбл • Студия</h2>
+        <p class="copy">Гарантируем высокое качество звука для вашего проекта. Полный цикл - от идеи до выхода на стримингах.</p>
+        <div class="art" aria-hidden="true">
+          <div class="field light"><img class="source" src="3d-glow-400.webp" alt=""></div>
+          <img class="monitor" src="3d-monitor-400.webp" alt="">
+          <img class="phones" src="3d-headphones-400.webp" alt="">
+          <img class="speaker" src="3d-speaker-400.webp" alt="">
+          <img class="mic" src="3d-mic-400.webp" alt="">
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="controls">
+      <div class="modes" role="group" aria-label="Свечение">
+        <button data-mode="original"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></svg>Оригинал</button>
+        <button data-mode="flow"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6.5"/><circle cx="15" cy="12" r="6.5"/></svg>Перелив</button>
+        <button data-mode="breath"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 4.07"/></svg>Дыхание</button>
+        <button data-mode="liquid"><svg viewBox="0 0 24 24"><path d="M4 9C9 9 9 3 15 3S24 15 17 16C12 16 13 21 8 21S0 9 4 9Z"/></svg>Жидкий свет</button>
+        <button data-mode="aurora"><svg viewBox="0 0 24 24"><path d="M2 8Q7 2 12 7T22 6M2 13Q7 7 12 12T22 11M2 18Q7 12 12 17T22 16"/></svg>Аврора</button>
+      </div>
+      <div class="playback">
+        <button id="toggle" aria-label="Пауза"><svg viewBox="0 0 24 24"><path id="symbol"/></svg></button>
+        <label>Скорость <select aria-label="Скорость"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
