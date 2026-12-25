@@ -7,7 +7,7 @@
 }
 * { box-sizing:border-box }
 body,h1,h2,p { margin:0 }
-body { min-height:100svh; display:flex; flex-direction:column }
+body { height:100dvh; display:flex; flex-direction:column }
 img,svg { display:block }
 header,footer { background:#030813f5; z-index:1; padding-inline:clamp(16px,3vw,48px) }
 header { border-bottom:1px solid var(--line); display:grid; grid-template-columns:1fr auto 1fr; align-items:center; min-height:65px }
@@ -15,15 +15,16 @@ header { border-bottom:1px solid var(--line); display:grid; grid-template-column
 .wordmark img { width:.78em; height:.78em; margin:0 .04em }
 .caption,.eyebrow,.partner { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.18em }
 .caption { justify-self:end; color:var(--muted); font-size:10px }
-.scenes,.modes,.controls,.playback,button,label { display:flex; align-items:center; justify-content:center; gap:8px }
-button,select { cursor:pointer; font:500 14px Inter,sans-serif; color:var(--muted); background:transparent; border:0; padding:0 14px; height:42px; border-radius:22px; white-space:nowrap }
-button:hover,select:hover { background:#ffffff0c; color:white }
+.scenes,.modes,.controls,.playback,button { display:flex; align-items:center; justify-content:center; gap:8px }
+button { cursor:pointer; font:500 14px Inter,sans-serif; color:var(--muted); background:transparent; border:0; padding:0 14px; height:42px; border-radius:22px; white-space:nowrap }
+button:hover { background:#ffffff0c; color:white }
 :focus-visible { outline:2px solid #64c0ff; outline-offset:2px }
 .scenes { gap:0 }
 .scenes button { position:relative; font-size:13px; height:38px }
 .scenes [aria-pressed=true] { color:white }
 .scenes [aria-pressed=true]::after { content:''; position:absolute; bottom:1px; inset-inline:17px; height:2px; background:var(--accent) }
-main { display:grid; flex:1 }
+/* Keep the preview between the two toolbars, even when settings wrap. */
+main { display:grid; grid-auto-rows:minmax(min-content,1fr); flex:1; overflow:auto; container-type:size }
 section { overflow:hidden; position:relative; display:grid; align-items:center; padding-block:48px }
 [hidden] { display:none }
 .wrap { width:100%; max-width:1248px; padding-inline:clamp(16px,.55rem + 2vw,40px); margin:auto; position:relative; min-width:0 }
@@ -74,7 +75,7 @@ h1 span { background:linear-gradient(95deg,oklch(82% .16 252),var(--accent) 55%,
 .field i { position:absolute; inset:0; mix-blend-mode:screen;
   background:radial-gradient(ellipse 50% 50%,var(--color),color-mix(in srgb,var(--color) 65%,transparent) 30%,color-mix(in srgb,var(--color) 17%,transparent) 65%,transparent 100%); }
 
-footer { border-top:1px solid var(--line); padding-block:16px max(16px,env(safe-area-inset-bottom)); position:sticky; bottom:0 }
+footer { flex:none; border-top:1px solid var(--line); padding-block:16px max(16px,env(safe-area-inset-bottom)) }
 .controls { gap:16px }
 .modes { gap:6px; min-width:0 }
 .options { display:flex; overflow-x:auto; scrollbar-width:none; gap:2px; padding:4px; position:relative }
@@ -84,22 +85,40 @@ footer { border-top:1px solid var(--line); padding-block:16px max(16px,env(safe-
 .modes svg { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round }
 .modes [aria-pressed=true] { background:#102643; color:#71c6ff; box-shadow:inset 0 0 0 1px #299bff63 }
 .playback { flex:none; gap:16px; padding-left:16px; border-left:1px solid var(--line) }
-#toggle,select { border:1px solid #ffffff26; color:inherit }
+#toggle,#tune { border:1px solid #ffffff26; color:inherit }
 #toggle { width:42px; padding:0 }
 #toggle svg { width:20px; fill:currentColor }
-label { color:var(--muted); font-size:13px }
-select { padding:0 8px; height:36px; background-color:#080f1c; color:white }
-option { background:#080f1c }
+#tune svg { width:20px; fill:none; stroke:currentColor; stroke-linecap:round; stroke-width:1.7 }
+#tune { color:#85caff; border-color:#299bff63 }
+#tune[aria-expanded=true] { background:#102643 }
+#panel { margin:10px auto 0; padding-top:10px; border-top:1px solid var(--line); max-width:1480px; display:grid; grid-template-columns:1fr auto; gap:0 28px; align-items:center }
+#panel[hidden] { display:none }
+#sliders { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px 28px; padding:4px; overflow:auto; max-height:max(56px,calc(100dvh - 380px)) }
+#sliders label { display:grid; grid-template-columns:1fr auto; color:var(--muted); font-size:13px; cursor:pointer; align-items:center; min-width:0 }
+#sliders span { color:#86ccff; font-variant-numeric:tabular-nums }
+input[type=range] { grid-column:1/-1; width:100%; min-width:0; height:28px; margin:0; accent-color:#56b2ff; cursor:pointer }
+.actions { display:flex; flex-direction:column-reverse; align-items:center; gap:4px }
+.actions button { height:44px; font-size:13px }
+#copy { width:198px; background:#70bfff; color:#031226; font-weight:600 }
+#copy:hover { background:#9ad3ff }
+button:active { opacity:.78 }
+#manual { grid-column:1/-1; width:100%; margin-top:6px; padding:6px; background:#102643; color:white; border:1px solid var(--line) }
 :disabled { opacity:.45; cursor:default }
+@media(max-width:1250px) {
+  #panel { grid-template-columns:100%; row-gap:6px }
+  .actions { flex-direction:row; justify-content:center }
+  #sliders { column-gap:16px }
+}
 @media(max-width:1023px) {
   .card { padding:40px }
   .art { height:360px }
   .monitor { width:160px } .phones { left:32px; width:144px } .speaker { right:40px; width:112px }
   .playback { padding-left:12px; gap:10px } .controls { gap:12px }
-  label { font-size:0; gap:0 }
+  #sliders { grid-template-columns:repeat(4,minmax(0,1fr)) }
 }
 @media(max-width:829px) {
   .caption { display:none } header { display:flex; justify-content:space-between; min-height:56px }
+  #sliders { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
 @media(max-width:680px) {
   footer { padding-block:8px max(8px,env(safe-area-inset-bottom)); padding-inline:8px }
@@ -110,8 +129,13 @@ option { background:#080f1c }
   .options button[aria-pressed=false] { display:none }
   .modes > button { width:34px; height:36px }
   .wordmark { font-size:16px } .scenes button { padding-inline:10px }
-  #toggle { width:40px; height:40px; justify-self:center }
-  select { font-size:12px; padding:0 2px }
+  #toggle,#tune { width:44px; height:44px; padding:0 }
+  #tune span { display:none }
+  #panel { margin-top:4px; padding-top:4px }
+  #sliders { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:14px }
+  #sliders label,.actions button { font-size:12px }
+  .actions button { padding-inline:10px }
+  #copy { width:182px }
 }
 @media(max-width:639px) {
   section { padding-block:32px }
@@ -146,4 +170,55 @@ option { background:#080f1c }
   .card .eyebrow,.sample { margin-top:24px }
   h1 { font-size:min(4.9vw,62px) }
 }
-@media(max-height:500px) { footer { position:relative } }
+/* Leave space for the light below the card as the settings panel grows. */
+@container (height < 660px) {
+  #home { padding-block:5cqh }
+  .card { padding-block:min(5cqh,28px) }
+  .card .eyebrow,.sample { margin-top:4cqh }
+  h1,.card .copy { margin-top:3cqh }
+  h1 { font-size:min(8vw,10cqh,60px) }
+  .card .copy { font-size:clamp(15px,3cqh,18px); line-height:1.4 }
+  .sample { flex-direction:row; gap:8px; font-size:clamp(12px,3.5vw,16px) }
+  .sample span { padding:2.5cqh min(3vw,24px) }
+}
+@container (height < 500px) {
+  .card { padding-inline:min(4vw,40px) }
+  .card .copy { font-size:clamp(14px,2vw,16px) }
+  .sample span { padding-inline:min(2vw,20px) }
+}
+@container (height < 380px) {
+  .card .eyebrow,.card .copy { display:none }
+  h1 { font-size:clamp(22px,min(8vw,12cqh),40px) }
+}
+@container (height < 260px) {
+  .lockup { display:none }
+  h1 { margin-top:0 }
+}
+@container (height < 200px) {
+  .sample { display:none }
+}
+@container (height < 620px) {
+  #studio { padding-block:clamp(8px,4cqh,24px) }
+  #studio .wrap { height:100%; max-height:540px; display:flex; flex-direction:column }
+  #studio .copy { margin-top:8px }
+  .art { flex:1; margin-top:12px; min-height:100px; container-type:size }
+  .art .light { max-height:100%; max-width:215cqh }
+  .monitor { max-width:60cqh }
+  .phones { max-width:52cqh; bottom:4% }
+  .speaker { max-width:42cqh; bottom:8% }
+  .mic { max-width:30cqh; top:8% }
+}
+@container (height < 320px) {
+  #studio .eyebrow,#studio .copy { display:none }
+  .art { margin-top:0 }
+}
+@media(max-height:500px) {
+  header { min-height:44px }
+  footer { padding-block:4px max(4px,env(safe-area-inset-bottom)) }
+  #panel { margin-top:2px; padding-top:2px; row-gap:0 }
+  #sliders { max-height:clamp(56px,100dvh - 290px,110px); gap:2px 12px }
+  #sliders label { font-size:12px }
+}
+@media(min-width:820px) and (max-height:500px) {
+  #sliders { grid-template-columns:repeat(5,minmax(0,1fr)) }
+}

@@ -2,7 +2,6 @@ const scenes = document.querySelectorAll('[data-scene]');
 const modes = [...document.querySelectorAll('[data-mode]')];
 const options = document.querySelector('.options');
 const toggle = document.querySelector('#toggle');
-const speed = document.querySelector('select');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const durations = { flow: 28, breath: 24, liquid: 36, aurora: 32, mesh: 42,
   curtains: 30, silk: 34, rays: 26, bars: 32, water: 38 };
@@ -12,13 +11,28 @@ const { sin, cos, PI } = Math;
 let paused = reduced.matches;
 let scene, mode;
 let animations = [];
+const paths = new Map();
 
 // All paths are periodic. Sample once and leave playback to the browser.
 function frame(x, y, width, height, opacity, tilt = 0) {
-  return {
-    transform: `translate(${x}%,${y}%) rotate(${tilt}deg) scale(${width},${height})`,
-    opacity,
-  };
+  return [x, y, width, height, opacity, tilt];
+}
+
+// Scale deviations around each layer's own center, including the color crossfade.
+function keyframes({samples, center}) {
+  const gain = settings.motion / 100;
+  return samples.map(sample => {
+    const [x, y, width, height, opacity, tilt] = gain === 1 ? sample :
+      sample.map((v, i) => center[i] + gain * (v - center[i]));
+    return {
+      transform: `translate(${x}%,${y}%) rotate(${tilt}deg) scale(${Math.max(.05,width)},${Math.max(.05,height)})`,
+      opacity: Math.min(1, Math.max(0, opacity)),
+    };
+  });
+}
+
+function updateMotion() {
+  for (const [animation, path] of paths) animation.effect.setKeyframes(keyframes(path));
 }
 
 function layers(effect, add) {
@@ -67,27 +81,45 @@ function layers(effect, add) {
 
 function playback() {
   const still = mode === 'original';
-  toggle.disabled = speed.disabled = still;
+  toggle.disabled = still;
   const label = paused || still ? 'Продолжить' : 'Пауза';
   toggle.setAttribute('aria-label', label);
   toggle.title = label;
   document.querySelector('#symbol').setAttribute('d', paused || still ? 'M7 4L20 12L7 20Z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
   for (const a of animations) {
-    a.updatePlaybackRate(Number(speed.value));
+    a.updatePlaybackRate(settings.speed);
     if (paused) a.pause();
     else a.play();
+  }
+}
+
+// Keep the scroll width stable while hiding incomplete buttons at either edge.
+function showWholeModes() {
+  const left = options.scrollLeft;
+  const right = left + options.clientWidth;
+  for (const button of modes) {
+    const start = button.offsetLeft;
+    const clipped = start < left - 1 || start + button.offsetWidth > right + 1;
+    button.style.visibility = clipped ? 'hidden' : '';
   }
 }
 
 function centerMode() {
   const active = modes.find(b => b.dataset.mode === mode);
   options.scrollLeft = active.offsetLeft + (active.offsetWidth - options.clientWidth) / 2;
+  showWholeModes();
 }
 
-function draw(nextScene, nextMode) {
-  const time = mode === nextMode ? animations[0]?.currentTime ?? 0 : 0;
+function draw(nextScene, nextMode, params) {
+  let time = mode === nextMode ? animations[0]?.currentTime ?? 0 : 0;
   scene = nextScene;
   mode = nextMode;
+  if (params) {
+    const still = Number(params.get('still'));
+    paused = params.has('still') || reduced.matches;
+    time = Number.isFinite(still) && still >= 0 && still <= durations[mode] * 1000 ? still : 0;
+  }
+  loadPreset(params);
   for (const button of scenes) {
     const active = button.dataset.scene === scene;
     button.setAttribute('aria-pressed', active);
@@ -102,6 +134,7 @@ function draw(nextScene, nextMode) {
   centerMode();
   for (const a of animations) a.cancel();
   animations = [];
+  paths.clear();
   document.querySelectorAll('.field i').forEach(node => node.remove());
   document.querySelector('.source').hidden = mode !== 'original';
   document.querySelectorAll(`#${scene} .field`).forEach((field, index) => {
@@ -112,12 +145,17 @@ function draw(nextScene, nextMode) {
       if (textures[mode]) node.style.background = color;
       else node.style.setProperty('--color', color);
       field.append(node);
-      const frames = Array.from({length: 97}, (_, k) => sample(2 * PI * k / 96 + index * 1.7));
-      const animation = node.animate(frames, {duration: durations[mode] * 1000, iterations: Infinity});
+      const samples = Array.from({length: 96}, (_, k) => sample(2 * PI * k / 96 + index * 1.7));
+      const center = samples[0].map((_, i) => samples.reduce((sum, s) => sum + s[i], 0) / samples.length);
+      samples.push(samples[0]);
+      const path = {samples, center};
+      const animation = node.animate(keyframes(path), {duration: durations[mode] * 1000, iterations: Infinity});
+      paths.set(animation, path);
       animation.currentTime = time;
       animations.push(animation);
     });
   });
+  applyLight();
   playback();
 }
 
@@ -127,8 +165,10 @@ function choose(nextScene, nextMode) {
   history.replaceState(null, '', `#${scene}/${mode}`);
 }
 function fromLink() {
-  const [s, m] = location.hash.slice(1).split('/');
-  draw(s === 'studio' ? s : 'home', modes.some(b => b.dataset.mode === m) ? m : 'flow');
+  const [route, query] = location.hash.slice(1).split('?');
+  const [s, m] = route.split('/');
+  draw(s === 'studio' ? s : 'home', modes.some(b => b.dataset.mode === m) ? m : 'flow',
+    query ? new URLSearchParams(query) : null);
 }
 function step(delta) {
   const index = modes.findIndex(b => b.dataset.mode === mode);
@@ -140,16 +180,16 @@ function step(delta) {
 document.querySelector('#prev').onclick = () => step(-1);
 document.querySelector('#next').onclick = () => step(1);
 window.addEventListener('keydown', event => {
-  if (event.target === speed || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.target instanceof HTMLInputElement || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
   event.preventDefault();
   step(event.key === 'ArrowLeft' ? -1 : 1);
 });
+options.addEventListener('scroll', showWholeModes);
 window.addEventListener('resize', centerMode);
 for (const b of scenes) b.onclick = () => choose(b.dataset.scene, mode);
 for (const b of modes) b.onclick = () => choose(scene, b.dataset.mode);
-toggle.onclick = () => { paused = !paused; playback(); };
-speed.onchange = playback;
+toggle.onclick = () => { paused = !paused; clearCopy(); playback(); };
 reduced.onchange = () => { paused = reduced.matches; playback(); };
 window.onhashchange = fromLink;
 fromLink();
