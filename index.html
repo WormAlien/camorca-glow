@@ -8,6 +8,9 @@
   <title>CAMORCA - Фоновый свет</title>
   <link rel="icon" href="logo-headphones.svg">
   <link rel="stylesheet" href="style.css">
+  <script defer src="folds.js"></script>
+  <script defer src="optics.js"></script>
+  <script defer src="water.js"></script>
   <script defer src="glow.js"></script>
 </head>
 <body>
@@ -54,11 +57,22 @@
   <footer>
     <div class="controls">
       <div class="modes" role="group" aria-label="Свечение">
-        <button data-mode="original"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/></svg>Оригинал</button>
-        <button data-mode="flow"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6.5"/><circle cx="15" cy="12" r="6.5"/></svg>Перелив</button>
-        <button data-mode="breath"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="9" stroke-dasharray="3 4.07"/></svg>Дыхание</button>
-        <button data-mode="liquid"><svg viewBox="0 0 24 24"><path d="M4 9C9 9 9 3 15 3S24 15 17 16C12 16 13 21 8 21S0 9 4 9Z"/></svg>Жидкий свет</button>
-        <button data-mode="aurora"><svg viewBox="0 0 24 24"><path d="M2 8Q7 2 12 7T22 6M2 13Q7 7 12 12T22 11M2 18Q7 12 12 17T22 16"/></svg>Аврора</button>
+        <button id="prev" aria-label="Предыдущий эффект" aria-keyshortcuts="ArrowLeft" title="Предыдущий эффект (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="options">
+          <button data-mode="original">Оригинал</button>
+          <button data-mode="flow">Перелив</button>
+          <button data-mode="breath">Дыхание</button>
+          <button data-mode="liquid">Жидкий свет</button>
+          <button data-mode="aurora">Аврора</button>
+          <button data-mode="mesh">Мозаика</button>
+          <button data-mode="curtains">Сияние</button>
+          <button data-mode="silk">Шёлк</button>
+          <button data-mode="rays">Лучи</button>
+          <button data-mode="bars">Полосы</button>
+          <button data-mode="water">Вода</button>
+        </div>
+        <button id="next" aria-label="Следующий эффект" aria-keyshortcuts="ArrowRight" title="Следующий эффект (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+        <output aria-live="polite"></output>
       </div>
       <div class="playback">
         <button id="toggle" aria-label="Пауза"><svg viewBox="0 0 24 24"><path id="symbol"/></svg></button>
