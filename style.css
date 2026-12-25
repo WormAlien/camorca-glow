@@ -65,6 +65,9 @@ h1 span { background:linear-gradient(95deg,oklch(82% .16 252),var(--accent) 55%,
 .side { width:min(780px,72vw); height:90%; left:4%; top:43%; opacity:.15 }
 .base { width:95%; height:205px; left:50%; top:99%; opacity:.36 }
 .light { left:50%; top:50%; width:min(520px,80vw); aspect-ratio:1.46 }
+.top.drift { left:58%; width:min(1400px,120vw); opacity:.43 }
+.side.drift { opacity:.26 }
+.base.drift { opacity:.54; height:clamp(190px,26vw,330px) }
 .field.textured { width:min(760px,100vw); height:min(390px,72vw) }
 .top.textured { width:min(1260px,125vw); opacity:.65 }
 .side.textured { width:min(780px,80vw); height:80%; opacity:.5 }
@@ -131,12 +134,12 @@ button:active { opacity:.78 }
 }
 @media(max-width:680px) {
   footer { padding-block:8px max(8px,env(safe-area-inset-bottom)); padding-inline:8px }
-  .controls { flex-wrap:wrap; justify-content:center; gap:6px 8px }
-  .groups { flex:0 0 100%; max-width:360px; padding:0; border:none; background:none }
+  .controls { display:grid; grid-template-columns:minmax(0,1fr) auto; max-width:360px; gap:6px 8px }
+  .groups { grid-column:1/-1; padding:0; border:none; background:none }
   .groups button { flex:1; height:40px }
   .modes,.playback { gap:4px }
   .playback { padding-left:4px }
-  .options { width:clamp(98px,36vw,160px); padding:0; overflow:hidden }
+  .options { flex:1; min-width:0; padding:0; overflow:hidden }
   .options button { flex:0 0 100%; padding:0; font-size:clamp(11px,3.2vw,14px); outline-offset:-2px }
   .options button[aria-pressed=false] { display:none }
   .modes > button { width:44px; height:44px }
@@ -149,6 +152,11 @@ button:active { opacity:.78 }
   #sliders label,.actions button { font-size:12px }
   .actions button { padding-inline:10px }
   #copy { width:182px }
+}
+@media(min-width:540px) and (max-width:680px) and (max-height:400px) {
+  .controls { grid-template-columns:auto minmax(0,1fr) auto; max-width:none }
+  .groups { grid-column:auto }
+  .groups button { padding-inline:6px }
 }
 @media(max-width:639px) {
   section { padding-block:32px }
@@ -229,8 +237,14 @@ button:active { opacity:.78 }
   header { min-height:44px }
   footer { padding-block:4px max(4px,env(safe-area-inset-bottom)) }
   #panel { margin-top:2px; padding-top:2px; row-gap:0 }
-  #sliders { max-height:clamp(56px,100dvh - 290px,110px); gap:2px 12px }
-  #sliders label { font-size:12px }
+  #sliders { max-height:94px; gap:2px 12px; scroll-snap-type:y proximity; scroll-padding-block:4px }
+  #sliders label { font-size:12px; line-height:14px; scroll-snap-align:start }
+}
+@media(max-height:383px) {
+  #sliders { max-height:50px }
+}
+@media(min-width:540px) and (max-width:680px) and (max-height:500px) {
+  #sliders { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
 @media(min-width:820px) and (max-height:500px) {
   #sliders { grid-template-columns:repeat(5,minmax(0,1fr)) }

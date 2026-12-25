@@ -6,8 +6,10 @@ const options = document.querySelector('.options');
 const toggle = document.querySelector('#toggle');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const durations = { flow: 28, breath: 24, liquid: 36, aurora: 32, mesh: 42,
-  curtains: 30, silk: 34, rays: 26, bars: 32, water: 38 };
-const textures = { curtains: foldLayers, silk: foldLayers, rays: opticLayers, bars: opticLayers, water: waterLayers };
+  curtains: 30, silk: 34, rays: 26, bars: 32, water: 38,
+  clouds: 30, ripple: 26, veil: 32, prism: 30, tide: 28, orbit: 24 };
+const textures = { curtains: foldLayers, silk: foldLayers, rays: opticLayers, bars: opticLayers, water: waterLayers,
+  ripple: movingSilk, veil: movingVeil, prism: movingPrism, tide: movingTide };
 const colors = ['#239eff', '#4937ed'];
 const { sin, cos, PI } = Math;
 let paused = reduced.matches;
@@ -39,6 +41,8 @@ function updateMotion() {
 
 function layers(effect, add) {
   if (textures[effect]) return textures[effect](effect, add);
+  if (effect === 'clouds') return cloudLayers(add);
+  if (effect === 'orbit') return orbitLayers(add);
   if (effect === 'mesh') {
     // Stagger the four soft spots, with a slower drift across the whole field.
     ['#00cadf', '#3942ed', '#147eff', '#9053ff'].forEach((color, i) => {
@@ -147,6 +151,7 @@ function draw(nextScene, nextMode, params) {
   document.querySelectorAll('.field i').forEach(node => node.remove());
   document.querySelector('.source').hidden = mode !== 'original';
   document.querySelectorAll(`#${scene} .field`).forEach((field, index) => {
+    field.classList.toggle('drift', effect === 'clouds' || effect === 'orbit');
     field.classList.toggle('textured', !!textures[effect]);
     field.classList.toggle('fan', effect === 'rays');
     layers(effect, (color, sample) => {
@@ -179,7 +184,7 @@ function fromLink() {
   const params = query ? new URLSearchParams(query) : null;
   const favorite = params && Object.hasOwn(favorites, m) && Object.entries(controls).every(([key, c]) =>
     params.has(key) && Number(params.get(key)) === (favorites[m][key] ?? c.initial));
-  const id = allModes.some(b => b.dataset.mode === m) ? m : 'flow';
+  const id = allModes.some(b => b.dataset.mode === m) ? m : 'clouds';
   draw(s === 'studio' ? s : 'home', favorite ? 'my-' + id : id, params);
 }
 function step(delta) {
